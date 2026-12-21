@@ -1,0 +1,6 @@
+CARETTA LIGHTLAB v1.0
+Işık Kontrastı ve Yönelim Analiz Platformu
+
+Hızlı başlangıç: index.html dosyasını Google Chrome ile açın.
+Ayrıntılı kurulum, Arduino bağlantı şeması ve sorun giderme: KURULUM.md
+(KURULUM.md dosyasını Not Defteri ile ya da KURULUM.pdf olarak okuyabilirsiniz.)

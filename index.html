@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caretta LightLab – Işık Kontrastı ve Yönelim Analiz Platformu</title>
+<meta name="claude:search" content="Caretta LightLab, deniz-kara ışık kontrastı ve fiziksel yönelim modeli deneyleri için bir veri toplama ve analiz platformudur. Kullanıcı ay ışığı açısı ve yapay kıyı aydınlatmasını simüle eder, sensör kalibrasyonu yapar, ölçüm girer veya Arduino ile kaydeder, grafik ve istatistikleri inceler. Lacivert gece temalı bir laboratuvar paneli görünümündedir.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#mainContent">İçeriğe geç</a>
+<header class="top">
+  <div class="brand">
+    <svg width="46" height="46" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="46" cy="16" r="9" fill="#f7f3d6"/><circle cx="50" cy="13" r="8" fill="#123a5f"/>
+      <ellipse cx="28" cy="38" rx="14" ry="11" fill="#5fb3e6"/><path d="M18 34h20M17 40h22M28 27v22" stroke="#123a5f" stroke-width="2"/>
+      <circle cx="28" cy="23" r="5" fill="#5fb3e6"/><path d="M14 31l-7-4M42 31l7-4M16 46l-6 5M40 46l6 5" stroke="#5fb3e6" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h1>Caretta LightLab</h1>
+      <p>Işık Kontrastı ve Yönelim Analiz Platformu · Caretta'nın Pusulası projesi</p>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill" id="pillCount">0 ölçüm</span>
+    <span class="pill demo" id="pillDemo" hidden>ÖRNEK VERİ</span>
+    <span class="pill live" id="pillLive" hidden>● Arduino bağlı</span>
+    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Koyu temaya geç" title="Tema değiştir"><span id="themeIcon" aria-hidden="true">◐</span></button>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="panel" class="active">Gösterge Paneli</button>
+    <button data-tab="sim">Fiziksel Simülatör</button>
+    <button data-tab="kal">Sensör Kalibrasyonu</button>
+    <button data-tab="veri">Veri Toplama</button>
+    <button data-tab="analiz">Analiz ve Grafikler</button>
+    <button data-tab="rapor">Tablo 1 ve Rapor</button>
+    <button data-tab="yardim">Yöntem ve Yardım</button>
+  </nav>
+</header>
+
+<main id="mainContent">
+  <div class="banner demo" id="demoBanner" hidden>
+    <b>⚠</b><div><b>Örnek veri görüntüleniyor.</b> Bu değerler fiziksel modelin simülasyonuyla üretilmiştir, gerçek deney verisi değildir.
+    Projenin Bulgular bölümünde kullanmayın; deneylerinizi yaptıktan sonra <i>Veri Toplama → Tüm verileri sil</i> ile temizleyip kendi ölçümlerinizi girin.</div>
+  </div>
+
+  <!-- GÖSTERGE PANELİ -->
+  <section class="tab active" id="tab-panel">
+    <h2>Gösterge Paneli</h2>
+    <p class="lead">Deney ilerlemesi, temel ölçütler ve araştırma sorularının güncel yanıtları.</p>
+    <div class="grid g5" id="kpis"></div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h3>Araştırma soruları ve hipotezler</h3><div id="rqList"></div></div>
+      <div class="card">
+        <h3>Deney koşulu tamamlanma durumu</h3>
+        <p class="muted small" style="margin-top:-4px">Her hücre bir deney kodudur (ör. D2-45 = Düşük yapay ışık, 45° ay açısı). Hedef: koşul başına en az
+          <input type="number" id="targetRep" min="1" max="100" value="5" aria-label="Koşul başına tekrar hedefi" style="width:64px;display:inline-block;padding:4px 6px"> tekrar.</p>
+        <div class="cond-grid" id="condGrid"></div>
+        <div id="panelHeat" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SİMÜLATÖR -->
+  <section class="tab" id="tab-sim">
+    <h2>Fiziksel Simülatör (Dijital İkiz)</h2>
+    <p class="lead">Deney düzeneğinin fiziksel modeli. Ay ışığı açısını ve yapay kıyı aydınlatmasını değiştirerek deniz-kara ışık kontrastının ve yönelim modelinin nasıl davrandığını önceden görün. Simülasyon, Arduino'daki yönelim algoritmasının aynısını kullanır.</p>
+    <div class="grid side">
+      <div class="card">
+        <label>Ay ışığı geliş açısı: <span id="simAngleV">45°</span></label>
+        <input type="range" id="simAngle" min="10" max="90" step="5" value="45">
+        <label>Yapay kara aydınlatması</label>
+        <div class="seg" id="simLevel"><button data-i="0" class="on">Kapalı</button><button data-i="1">Düşük</button><button data-i="2">Orta</button><button data-i="3">Yüksek</button></div>
+        <div style="margin-top:14px">
+          <div class="meter"><span>Aydınlık (ay, E)</span><b id="mE">–</b></div>
+          <div class="meter"><span>I<sub>deniz</sub></span><b id="mD">–</b></div>
+          <div class="meter"><span>I<sub>kara</sub></span><b id="mK">–</b></div>
+          <div class="meter"><span>Michelson kontrastı C</span><b id="mC">–</b></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" id="simRun">▶ Tek deneme</button>
+          <button class="btn" id="simMatrix">Tüm koşulları simüle et</button>
+        </div>
+        <details><summary>Model parametreleri</summary>
+          <div class="grid g2" style="gap:6px">
+            <div><label>Ay LED şiddeti (cd)</label><input type="number" step="0.1" id="pMoon"></div>
+            <div><label>LED uzaklığı (m)</label><input type="number" step="0.05" id="pDist"></div>
+            <div><label>ρ deniz (folyo)</label><input type="number" step="0.01" id="pRhoS"></div>
+            <div><label>ρ kara (mat)</label><input type="number" step="0.01" id="pRhoL"></div>
+            <div><label>Kazanç (°/adım)</label><input type="number" step="0.5" id="pGain"></div>
+            <div><label>Ölü bölge |C|</label><input type="number" step="0.01" id="pDead"></div>
+          </div>
+          <label>Yapay ışık düzeyleri (lüks: Kapalı, Düşük, Orta, Yüksek)</label><input id="pArt">
+        </details>
+      </div>
+      <div>
+        <div class="card tight"><svg id="scene" class="scene" viewBox="0 0 800 330"></svg>
+          <p class="small muted" style="margin:8px 2px 0" id="simStatus">Bir deneme başlatın. Model 0° (nötr) konumdan başlar; +90° deniz, −90° kara yönüdür.</p></div>
+        <div class="card chart-card" style="margin-top:16px"><div class="hd"><h3>Yönelim açısının zamanla değişimi</h3></div><div id="simTrace"></div></div>
+        <div class="card chart-card" style="margin-top:16px" id="simMatrixCard" hidden>
+          <div class="hd"><h3>Model öngörüsü: koşullara göre doğru yönelim (%) – SİMÜLASYON</h3><button class="btn sm" data-png="simMatrixChart">PNG</button></div>
+          <div id="simMatrixChart"></div>
+          <p class="cap">Her koşul 50 kez simüle edilmiştir. Bu grafik hipotezin fiziksel öngörüsüdür; deney bulgusu yerine kullanılamaz.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- KALİBRASYON -->
+  <section class="tab" id="tab-kal">
+    <h2>Sensör Kalibrasyonu</h2>
+    <p class="lead">İki ışık sensörünü aynı ışık kaynağı altında, farklı ışık düzeylerinde okuyun. Platform kara sensörünü deniz sensörüne göre doğrusal olarak eşler: <span class="formula">I<sub>kara,düzeltilmiş</sub> = a · I<sub>kara,ham</sub> + b</span></p>
+    <div class="grid side">
+      <div class="card">
+        <h3>Referans okuma ekle</h3>
+        <div class="row"><div><label>Deniz sensörü (lüks)</label><input type="number" step="0.01" id="calA"></div><div><label>Kara sensörü (lüks)</label><input type="number" step="0.01" id="calB"></div></div>
+        <div class="row" style="margin-top:12px"><button class="btn primary" id="calAdd">Ekle</button><button class="btn" id="calLive" disabled title="Arduino bağlıyken canlı değerleri alır">Arduino'dan oku</button></div>
+        <div id="calResult" style="margin-top:14px"></div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="calApply"> Kalibrasyonu tüm analizlere uygula</label>
+        <div class="scroll" style="margin-top:12px;max-height:220px"><table class="data" id="calTable"></table></div>
+      </div>
+      <div class="card chart-card"><div class="hd"><h3>Sensörler arası kalibrasyon doğrusu</h3><button class="btn sm" data-png="calChart">PNG</button></div><div id="calChart"></div>
+        <p class="cap">İdeal durumda a = 1, b = 0 ve R² ≈ 1 olmalıdır. R² &lt; 0,98 ise sensör yerleşimini kontrol edin.</p></div>
+    </div>
+  </section>
+
+  <!-- VERİ TOPLAMA -->
+  <section class="tab" id="tab-veri">
+    <h2>Veri Toplama</h2>
+    <p class="lead">Ölçümleri elle girin, CSV dosyası içe aktarın ya da Arduino'yu USB ile bağlayarak denemeleri otomatik kaydedin.</p>
+    <div class="grid g3">
+      <div class="card">
+        <h3>Yeni ölçüm</h3>
+        <div class="row"><div><label>Ay açısı (°)</label><select id="fAci"><option>30</option><option selected>45</option><option>60</option></select></div>
+          <div><label>Yapay ışık</label><select id="fDuzey"><option>Kapalı</option><option>Düşük</option><option>Orta</option><option>Yüksek</option></select></div></div>
+        <div class="row"><div><label>Deney kodu</label><input id="fKod" readonly></div><div><label>Tekrar no</label><input type="number" id="fTekrar" min="1"></div></div>
+        <div class="row"><div><label>I<sub>deniz</sub> (lüks)</label><input type="number" step="0.01" id="fD"></div><div><label>I<sub>kara</sub> (lüks)</label><input type="number" step="0.01" id="fK"></div></div>
+        <div class="row"><div><label>Yönelim açısı (°)</label><input type="number" step="1" min="-90" max="90" id="fY" placeholder="−90…+90"></div><div><label>Süre (sn)</label><input type="number" step="0.01" id="fS"></div></div>
+        <div class="small muted" id="fPreview" style="margin-top:8px"></div>
+        <button class="btn primary" id="fAdd" style="margin-top:12px;width:100%">Ölçümü kaydet</button>
+      </div>
+      <div class="card">
+        <h3>Arduino canlı bağlantı</h3>
+        <p class="small muted" style="margin-top:-4px">Chrome veya Edge gerekir (Web Serial). Kart, 115200 baud ile <code>caretta_yonelim.ino</code> yazılımını çalıştırmalıdır.</p>
+        <div class="row"><button class="btn primary" id="serConnect">USB ile bağlan</button><button class="btn" id="serStart" disabled>Seçili koşulda denemeyi başlat</button></div>
+        <div style="margin-top:10px">
+          <div class="meter"><span>I<sub>deniz</sub></span><b id="lD">–</b></div>
+          <div class="meter"><span>I<sub>kara</sub></span><b id="lK">–</b></div>
+          <div class="meter"><span>Kontrast C</span><b id="lC">–</b></div>
+          <div class="meter"><span>Model açısı</span><b id="lA">–</b></div>
+        </div>
+        <div class="small muted" id="serLog" style="margin-top:6px;max-height:70px;overflow:auto;font-family:Consolas,monospace"></div>
+      </div>
+      <div class="card">
+        <h3>Dosya işlemleri</h3>
+        <div class="grid" style="gap:8px">
+          <button class="btn" id="csvExport">⬇ CSV olarak indir</button>
+          <button class="btn" id="csvTemplate">⬇ Boş CSV şablonu</button>
+          <label class="btn" style="margin:0;color:var(--text)">⬆ CSV içe aktar<input type="file" id="csvImport" accept=".csv,.txt" hidden></label>
+          <button class="btn" id="jsonExport">⬇ Tam yedek (JSON)</button>
+          <label class="btn" style="margin:0;color:var(--text)">⬆ Yedekten geri yükle<input type="file" id="jsonImport" accept=".json" hidden></label>
+          <button class="btn" id="demoLoad">Örnek veri yükle (eğitim amaçlı)</button>
+          <button class="btn danger" id="clearAll">Tüm verileri sil</button>
+        </div>
+        <p class="small muted">CSV sütunları: kod; aci; duzey; tekrar; iDeniz; iKara; yonelim; sure</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="row" style="margin-bottom:10px"><h3 style="margin:0">Kayıtlı ölçümler</h3><select id="tFilter" style="max-width:220px"></select></div>
+      <div class="scroll"><table class="data" id="trialTable"></table></div>
+    </div>
+  </section>
+
+  <!-- ANALİZ -->
+  <section class="tab" id="tab-analiz">
+    <h2>Analiz ve Grafikler</h2>
+    <p class="lead">Grafikler kayıtlı ölçümlerden otomatik hesaplanır. Her grafiği PNG olarak indirip rapora "Şekil" olarak ekleyebilirsiniz.</p>
+    <div class="card tight row" style="margin-bottom:16px">
+      <div style="flex:none"><b>Doğru yönelim ölçütü:</b> yönelim açısı ≥ 90° −</div>
+      <input type="number" id="tol" value="30" min="5" max="90" style="max-width:80px;flex:none"><div style="flex:none">°</div>
+      <div class="muted small">Model deniz yönüne (+90°) bu tolerans içinde yöneldiyse deneme "doğru" sayılır.</div>
+    </div>
+    <div class="grid g2" id="statCards"></div>
+    <div class="grid g2" style="margin-top:16px" id="chartGrid"></div>
+  </section>
+
+  <!-- RAPOR -->
+  <section class="tab" id="tab-rapor">
+    <h2>Tablo 1 ve Rapor Çıktıları</h2>
+    <p class="lead">Proje şablonundaki <b>Tablo 1</b> ölçümlerinizden otomatik doldurulur. "Word'e kopyala" düğmesiyle tabloyu biçimiyle birlikte kopyalayıp şablona yapıştırabilirsiniz.</p>
+    <div class="card">
+      <div class="row noprint" style="margin-bottom:10px"><h3 style="margin:0">Tablo 1. Farklı Ay Işığı Açısı ve Yapay Aydınlatma Koşullarına Ait Ölçüm Sonuçları</h3>
+        <button class="btn sm" id="t1Copy">Word'e kopyala</button><button class="btn sm" id="t1Csv">CSV</button><button class="btn sm" id="t1Print">Yazdır / PDF</button></div>
+      <div class="scroll" style="max-height:none"><table class="data" id="table1"></table></div>
+      <p class="cap small muted">Değerler ortalama ± standart sapma (SS) olarak verilmiştir. C: Michelson kontrastı, n: tekrar sayısı.</p>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><div class="row"><h3 style="margin:0">Bulgular için metin taslağı</h3><button class="btn sm" data-copy="draftFind">Kopyala</button></div>
+        <p class="small muted">Sayılar ölçümlerinizden hesaplanır. Yorumu kendi cümlelerinizle zenginleştirin.</p><div class="draft" id="draftFind"></div></div>
+      <div class="card"><div class="row"><h3 style="margin:0">Özet için sonuç cümlesi taslağı</h3><button class="btn sm" data-copy="draftSum">Kopyala</button></div>
+        <p class="small muted">Şablondaki "[Deneyler tamamlandığında elde edilen temel sayısal bulgular…]" yerine.</p><div class="draft" id="draftSum"></div></div>
+    </div>
+  </section>
+
+  <!-- YARDIM -->
+  <section class="tab" id="tab-yardim">
+    <h2>Yöntem ve Yardım</h2>
+    <div class="grid g2">
+      <div class="card"><h3>Hesaplanan büyüklükler</h3>
+        <p><b>Michelson kontrastı:</b> <span class="formula">C = (I<sub>deniz</sub> − I<sub>kara</sub>) / (I<sub>deniz</sub> + I<sub>kara</sub>)</span><br><span class="small muted">C &gt; 0: deniz daha parlak (doğal durum), C &lt; 0: kara daha parlak (ışık kirliliği).</span></p>
+        <p><b>Ay ışığının yüzeyde oluşturduğu aydınlık (Lambert kosinüs yasası):</b> <span class="formula">E = I · sin(θ) / d²</span></p>
+        <p><b>Doğru yönelim oranı:</b> <span class="formula">% = doğru deneme sayısı / toplam tekrar × 100</span></p>
+        <p><b>Yönelim algoritması:</b> Her 50 ms'de iki sensör okunur, C hesaplanır; |C| ≥ ölü bölge ise model açısı <span class="formula">Δθ = K · C</span> kadar döner. Kontrast büyüdükçe model hızlı yönelir, kontrast sıfıra yaklaştığında karar veremez ve süre uzar.</p>
+        <p><b>İstatistik:</b> Koşullar arası farklar tek yönlü ANOVA (F, p, η²), ilişkiler Pearson korelasyonu (r, R², p) ile sınanır. Anlamlılık düzeyi α = 0,05.</p>
+      </div>
+      <div class="card"><h3>Hızlı kullanım</h3>
+        <ol>
+          <li><b>Kalibrasyon:</b> Deneyden önce iki sensörü aynı ışık altında 4–5 farklı düzeyde okuyun.</li>
+          <li><b>Simülatör:</b> Deney koşullarınızın beklenen sonucunu görün ve hipotezinizi netleştirin.</li>
+          <li><b>Veri toplama:</b> Her koşul (12 kod) için en az 5 tekrar kaydedin.</li>
+          <li><b>Analiz:</b> Grafikleri ve istatistikleri inceleyin, PNG olarak indirin.</li>
+          <li><b>Tablo 1 ve Rapor:</b> Tabloyu Word şablonuna kopyalayın.</li>
+          <li><b>Yedek:</b> Çalışmayı JSON yedeği olarak saklayın.</li>
+        </ol>
+        <h3>Etik ve sınırlılıklar</h3>
+        <p class="small">Platform canlı hayvan verisi kullanmaz. Fiziksel model yalnızca optik kontrast ve sensör tabanlı yönelim mekanizmasını temsil eder; gerçek deniz kaplumbağası davranışını birebir temsil etmez. Simülasyon ve örnek veri çıktıları deney bulgusu olarak raporlanmamalıdır.</p>
+        <p class="small muted">Veriler yalnızca bu tarayıcıda (yerel depolama) saklanır, hiçbir sunucuya gönderilmez.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>Caretta LightLab v1.0 · Caretta'nın Pusulası TÜBİTAK araştırma projesi için geliştirilmiştir · Çevrimdışı çalışır</footer>
+
+<script src="js/stats.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/serial.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
